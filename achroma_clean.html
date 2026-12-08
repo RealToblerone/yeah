@@ -654,8 +654,90 @@
     </div>
 
     <!-- JavaScript Interactions -->
-    
+    <script>
+      // Safe UI-only interactions — no external calls, no tracking, no redirects
+      (function() {
+        // Mobile menu toggle
+        var menuBtn = document.querySelector('[aria-label="Menu"]') || document.querySelector('button[class*="menu"]');
+        var mobileMenu = document.getElementById('mobileMenu') || document.querySelector('[class*="mobile-menu"]');
+        if (menuBtn && mobileMenu) {
+          menuBtn.addEventListener('click', function() {
+            mobileMenu.classList.toggle('hidden');
+          });
+        }
 
+        // Close emergency banner
+        var closeBanner = document.querySelector('[aria-label="Close Announcement"]');
+        var banner = document.getElementById('emergencyBanner');
+        if (closeBanner && banner) {
+          closeBanner.addEventListener('click', function() {
+            banner.style.display = 'none';
+          });
+        }
+
+        // Contact modal
+        var contactBtn = document.querySelector('[href="#contact"]') || document.querySelector('button[onclick*="contact"]');
+        var modal = document.getElementById('contactModal');
+        var modalClose = modal ? modal.querySelector('button') : null;
+        var modalForm = document.getElementById('districtContactForm');
+
+        function openModal() { if (modal) modal.classList.remove('hidden'); }
+        function closeModal() { if (modal) modal.classList.add('hidden'); }
+
+        if (contactBtn) contactBtn.addEventListener('click', function(e) { e.preventDefault(); openModal(); });
+        if (modalClose) modalClose.addEventListener('click', closeModal);
+        if (modal) modal.addEventListener('click', function(e) { if (e.target === modal) closeModal(); });
+
+        // Form submit (UI only)
+        if (modalForm) {
+          modalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            closeModal();
+            showToast('Inquiry submitted. District office will respond within 2 business days.');
+            this.reset();
+          });
+        }
+
+        // Toast notification
+        var toast = document.getElementById('toast');
+        var toastMsg = document.getElementById('toastMessage');
+        function showToast(msg) {
+          if (!toast || !toastMsg) return;
+          toastMsg.textContent = msg;
+          toast.classList.remove('hidden');
+          setTimeout(function() { toast.classList.add('hidden'); }, 4000);
+        }
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(function(a) {
+          a.addEventListener('click', function(e) {
+            var href = this.getAttribute('href');
+            if (href === '#') return;
+            var target = document.querySelector(href);
+            if (target) {
+              e.preventDefault();
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              history.pushState(null, '', href);
+            }
+          });
+        });
+
+        // Newsletter signup (UI only)
+        var newsletterForm = document.querySelector('footer form');
+        if (newsletterForm) {
+          newsletterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var input = this.querySelector('input[type="email"]');
+            if (input && input.value) {
+              showToast('Subscribed with ' + input.value);
+              input.value = '';
+            }
+          });
+        }
+
+        console.log('ACH UI initialized — safe mode, no external calls');
+      })();
+    </script>
 
 </body>
 </html>
