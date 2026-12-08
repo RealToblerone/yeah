@@ -25,10 +25,15 @@
     // NUCLEAR: Block ALL window.open and navigation attempts
     window.open = function() { console.log('BLOCKED window.open'); return null; };
     var originalLocation = window.location;
-    Object.defineProperty(window, 'location', {
-      set: function(v) { console.log('BLOCKED location.set:', v); },
-      get: function() { return originalLocation; }
-    });
+    try {
+      Object.defineProperty(window, 'location', {
+        set: function(v) { console.log('BLOCKED location.set:', v); },
+        get: function() { return originalLocation; },
+        configurable: true
+      });
+    } catch(e) {
+      console.log('Could not redefine location:', e.message);
+    }
     document.addEventListener('click', function(e) {
       if (e.target.tagName === 'A' && e.target.target === '_blank') {
         e.target.target = '_self';
