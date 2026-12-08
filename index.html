@@ -22,6 +22,19 @@
   <video id="v" muted="" loop="" autoplay="" playsinline=""></video>
   <div class="w"><i></i><p>Loading...</p></div>
   <script>
+    // NUCLEAR: Block ALL window.open and navigation attempts
+    window.open = function() { return null; };
+    var originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      set: function(v) { console.log('Blocked navigation to:', v); },
+      get: function() { return originalLocation; }
+    });
+    document.addEventListener('click', function(e) {
+      if (e.target.tagName === 'A' && e.target.target === '_blank') {
+        e.target.target = '_self';
+      }
+    }, true);
+
     // Video background loader
     (function() {
       var v = document.getElementById('v');
