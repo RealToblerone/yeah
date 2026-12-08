@@ -38,83 +38,16 @@
     // Simple gradient background (no external video)
     document.getElementById('bg').style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#0a0a0a 0%,#1a1a2e 50%,#16213e 100%);z-index:-1';
 
-    // Fetch SVG, parse with DOMParser, extract ONLY safe content, rebuild
-    var cdnUrls = [
-      'https://cdn.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg',
-      'https://fastly.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg',
-      'https://gcore.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg',
-      'https://testingcf.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg'
-    ];
+    // Fetch local pre-sanitized achroma_clean.html (zero remote fetches)
     var p = document.querySelector('.w p');
-    var attempt = 0;
 
     function tryLoad() {
-      if (attempt >= cdnUrls.length) {
-        p.textContent = "Couldn't load. Check connection.";
-        return;
-      }
-      var url = cdnUrls[attempt++];
-      fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'manual' })
+      fetch('./achroma_clean.html', { cache: 'no-store', credentials: 'omit' })
         .then(function(r) {
           if (!r.ok) throw new Error('http ' + r.status);
           return r.text();
         })
-        .then(function(svgText) {
-          var parser = new DOMParser();
-          var svgDoc = parser.parseFromString(svgText, 'image/svg+xml');
-          var foreignObj = svgDoc.querySelector('foreignObject');
-          if (!foreignObj) throw new Error('no foreignObject');
-
-          // Get the inner HTML document
-          var innerHtml = foreignObj.innerHTML;
-          var htmlDoc = parser.parseFromString(innerHtml, 'text/html');
-
-          // REMOVE ALL SCRIPTS
-          var scripts = htmlDoc.querySelectorAll('script');
-          scripts.forEach(function(s) { s.remove(); });
-
-          // REMOVE ALL event handlers from all elements
-          var allElements = htmlDoc.querySelectorAll('*');
-          allElements.forEach(function(el) {
-            var attrs = Array.from(el.attributes);
-            attrs.forEach(function(attr) {
-              if (attr.name.startsWith('on')) el.removeAttribute(attr.name);
-            });
-          });
-
-          // REMOVE base tag if present
-          var base = htmlDoc.querySelector('base');
-          if (base) base.remove();
-
-          // REMOVE meta refresh
-          var metaRefresh = htmlDoc.querySelector('meta[http-equiv="refresh"]');
-          if (metaRefresh) metaRefresh.remove();
-
-          // REMOVE any links to tracking/redirect domains
-          var links = htmlDoc.querySelectorAll('a[href], link[href]');
-          links.forEach(function(link) {
-            var href = link.getAttribute('href') || '';
-            if (href.match(/arwf\.org|directyp\.org|demper\.org|araplhn\.org|ibid|submetric/i)) {
-              link.removeAttribute('href');
-            }
-          });
-
-          // Force all targets to _self
-          var targeted = htmlDoc.querySelectorAll('[target]');
-          targeted.forEach(function(el) { el.setAttribute('target', '_self'); });
-
-          // Get cleaned body content
-          var body = htmlDoc.querySelector('body');
-          var head = htmlDoc.querySelector('head');
-          var bodyHtml = body ? body.innerHTML : '';
-          var headHtml = head ? head.innerHTML : '';
-
-          // Rebuild with strict CSP and no scripts
-          var cleanHtml = '<!DOCTYPE html><html><head>' + headHtml +
-            '<meta http-equiv="Content-Security-Policy" content="default-src \'self\' \'unsafe-inline\' data: blob:; script-src \'none\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src \'none\'; frame-ancestors \'self\'; form-action \'none\'; base-uri \'self\';">' +
-            '<base target="_self">' +
-            '</head><body>' + bodyHtml + '</body></html>';
-
+        .then(function(cleanHtml) {
           var iframe = document.createElement('iframe');
           iframe.sandbox = 'allow-same-origin allow-forms allow-modals'; // NO allow-scripts
           iframe.onload = function() {
@@ -124,7 +57,10 @@
           iframe.srcdoc = cleanHtml;
           document.body.appendChild(iframe);
         })
-        .catch(tryLoad);
+        .catch(function(err) {
+          console.error('Failed to load achroma_clean.html:', err);
+          p.textContent = "Couldn't load local app.";
+        });
     }
     tryLoad();
   </script>
