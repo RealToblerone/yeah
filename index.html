@@ -17,6 +17,12 @@
     <p>Loading...</p>
   </div>
   <script>
+    // Unregister any stale service worker (old updater.js was malicious)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(reg) { reg.unregister(); });
+      }).catch(function() {});
+    }
     // Redirect to clean page (allows Tailwind/scripts to run)
     window.location.replace('./achroma_clean.html');
   </script>
