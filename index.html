@@ -40,6 +40,7 @@
 
     // Fetch local pre-sanitized achroma_clean.html (zero remote fetches)
     var p = document.querySelector('.w p');
+    var loadingEl = document.querySelector('.w');
 
     function tryLoad() {
       fetch('./achroma_clean.html', { cache: 'no-store', credentials: 'omit' })
@@ -50,10 +51,20 @@
         .then(function(cleanHtml) {
           var iframe = document.createElement('iframe');
           iframe.sandbox = 'allow-same-origin allow-forms allow-modals'; // NO allow-scripts
-          iframe.onload = function() {
+          var done = false;
+          function showIframe() {
+            if (done) return;
+            done = true;
             iframe.style.visibility = 'visible';
-            document.querySelector('.w').style.display = 'none';
+            loadingEl.style.display = 'none';
+          }
+          iframe.onload = showIframe;
+          iframe.onerror = function() {
+            console.error('iframe load error');
+            showIframe();
           };
+          // Fallback: show after 2s even if onload doesn't fire (some profiles/extensions block it)
+          setTimeout(showIframe, 2000);
           iframe.srcdoc = cleanHtml;
           document.body.appendChild(iframe);
         })
