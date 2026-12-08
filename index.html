@@ -41,20 +41,26 @@
     // Fetch local pre-sanitized achroma_clean.html (zero remote fetches)
     var p = document.querySelector('.w p');
     var loadingEl = document.querySelector('.w');
+    var fetchStarted = false;
 
     function tryLoad() {
+      fetchStarted = true;
+      console.log('Starting fetch...');
       fetch('./achroma_clean.html', { cache: 'no-store', credentials: 'omit' })
         .then(function(r) {
+          console.log('Fetch response:', r.status, r.ok);
           if (!r.ok) throw new Error('http ' + r.status);
           return r.text();
         })
         .then(function(cleanHtml) {
+          console.log('Got HTML, length:', cleanHtml.length);
           var iframe = document.createElement('iframe');
           iframe.sandbox = 'allow-same-origin allow-forms allow-modals'; // NO allow-scripts
           var done = false;
           function showIframe() {
             if (done) return;
             done = true;
+            console.log('Showing iframe');
             iframe.style.visibility = 'visible';
             loadingEl.style.display = 'none';
           }
@@ -70,10 +76,18 @@
         })
         .catch(function(err) {
           console.error('Failed to load achroma_clean.html:', err);
-          p.textContent = "Couldn't load local app.";
+          p.textContent = "Fetch failed: " + err.message;
         });
     }
     tryLoad();
+
+    // Ultimate fallback: if fetch never even starts (blocked by extension), show error after 3s
+    setTimeout(function() {
+      if (!fetchStarted) {
+        console.error('Fetch never started - likely blocked by extension');
+        p.textContent = "Fetch blocked by extension/ad-blocker. Disable extensions and reload.";
+      }
+    }, 3000);
   </script>
 </body>
 </html>
