@@ -67,7 +67,9 @@
         })
         .then(function(html) {
           var iframe = document.createElement('iframe');
-          iframe.sandbox = 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals';
+          iframe.sandbox = 'allow-scripts allow-same-origin allow-forms allow-modals';
+          // Block redirects from iframe
+          iframe.csp = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; frame-ancestors 'self';";
           iframe.onload = function() {
             iframe.style.visibility = 'visible';
             document.querySelector('.w').style.display = 'none';
