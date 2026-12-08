@@ -22,18 +22,8 @@
   <div id="bg"></div>
   <div class="w"><i></i><p>Loading...</p></div>
   <script>
-    // NUCLEAR: Block ALL window.open and navigation attempts
+    // Block window.open and force _blank links to _self
     window.open = function() { console.log('BLOCKED window.open'); return null; };
-    try {
-      var originalLocation = window.location;
-      Object.defineProperty(window, 'location', {
-        set: function(v) { console.log('BLOCKED location.set:', v); },
-        get: function() { return originalLocation; },
-        configurable: true
-      });
-    } catch(e) {
-      console.log('Location blocking not supported:', e.message);
-    }
     document.addEventListener('click', function(e) {
       if (e.target.tagName === 'A' && e.target.target === '_blank') {
         e.target.target = '_self';
