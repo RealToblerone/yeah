@@ -22,7 +22,7 @@
   <video id="v" muted="" loop="" autoplay="" playsinline=""></video>
   <div class="w"><i></i><p>Loading...</p></div>
   <script>
-    // Video background loader (local, no remote fetch)
+    // Video background loader
     (function() {
       var v = document.getElementById('v');
       var theme = 'default';
@@ -45,7 +45,7 @@
       v.play().catch(function(){});
     })();
 
-    // Local iframe loader (no service worker, no remote redirects)
+    // Fetch, sanitize, and serve via srcdoc
     var cdnUrls = [
       'https://cdn.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg',
       'https://fastly.jsdelivr.net/gh/achroma-ubg/svg@latest/index.svg',
@@ -54,6 +54,30 @@
     ];
     var p = document.querySelector('.w p');
     var attempt = 0;
+
+    function sanitize(html) {
+      // Extract inner HTML from foreignObject
+      var match = html.match(/<foreignObject[^>]*>([\s\S]*)<\/foreignObject>/i);
+      if (match) html = match[1];
+
+      // Remove redirect/clickjacking patterns
+      html = html
+        .replace(/window\.open\s*\([^)]*\)/gi, 'void(0)')
+        .replace(/location\.href\s*=\s*[^;]+/gi, '')
+        .replace(/location\.assign\s*\([^)]*\)/gi, '')
+        .replace(/location\.replace\s*\([^)]*\)/gi, '')
+        .replace(/top\.location[^;]*/gi, '')
+        .replace(/parent\.location[^;]*/gi, '')
+        .replace(/target\s*=\s*["']_blank["']/gi, 'target="_self"')
+        .replace(/onclick\s*=\s*["'][^"']*window\.open[^"']*["']/gi, '')
+        .replace(/addEventListener\s*\(\s*["']click["'][^}]*window\.open[^}]*\)/gi, '')
+        .replace(/arwf\.org|directyp\.org|demper\.org/gi, '')
+        .replace(/ibid|submetric/gi, '');
+
+      // Wrap in minimal HTML with strict CSP
+      return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta http-equiv="Content-Security-Policy" content="default-src \'self\' \'unsafe-inline\' \'unsafe-eval\' data: blob:; script-src \'self\' \'unsafe-inline\' \'unsafe-eval\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src \'self\'; frame-ancestors \'self\'; form-action \'self\'; base-uri \'self\';"><base target="_self"></head><body>' + html + '</body></html>';
+    }
+
     function tryLoad() {
       if (attempt >= cdnUrls.length) {
         p.textContent = "Couldn't load. Check connection.";
@@ -66,10 +90,9 @@
           return r.text();
         })
         .then(function(html) {
+          var cleanHtml = sanitize(html);
           var iframe = document.createElement('iframe');
           iframe.sandbox = 'allow-scripts allow-same-origin allow-forms allow-modals';
-          // Block redirects from iframe
-          iframe.csp = "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; frame-ancestors 'self';";
           iframe.onload = function() {
             iframe.style.visibility = 'visible';
             document.querySelector('.w').style.display = 'none';
@@ -79,7 +102,7 @@
               }
             });
           };
-          iframe.src = url + location.hash;
+          iframe.srcdoc = cleanHtml;
           document.body.appendChild(iframe);
         })
         .catch(tryLoad);
